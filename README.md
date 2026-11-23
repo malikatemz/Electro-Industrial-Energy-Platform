@@ -8,6 +8,16 @@ Designed for industrial and utility-scale deployments across sub-Saharan Africa.
 
 ---
 
+## Portfolio Status
+
+**✅ Built** — this repository is the working implementation for the
+[Electro-Industrial Energy Platform](https://github.com/malikatemz/reimagined-octo-eureka/blob/main/ideas/energy/electro-industrial-energy-platform.md)
+opportunity in the [AI SaaS Portfolio](https://github.com/malikatemz/reimagined-octo-eureka).
+
+**Verification (23 Nov 2026):** 39 tests pass; demand forecasting, battery and multi-site dispatch optimisation, anomaly detection, WebSocket streaming, PostgreSQL/Alembic persistence, Prometheus metrics, and a Streamlit dashboard are implemented.
+
+---
+
 ## What This System Does
 
 | Capability | Implementation |
