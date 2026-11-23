@@ -1,0 +1,95 @@
+# docker-compose.yml — local development + CI stack
+#
+# Usage:
+#   cp .env.example .env    # fill in DB_PASSWORD and API_KEY
+#   docker compose up --build
+#
+# The `migrate` service runs `alembic upgrade head` before the API starts.
+# This ensures schema is always current on first boot or after updates.
+#
+# Production: use a managed Postgres service (AWS RDS, GCP Cloud SQL, Supabase).
+# Deploy API and dashboard images separately; run migrations as a pre-deploy step.
+
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: energy_platform
+      POSTGRES_USER: postgres
+      # SEC-05 fix: no default password — startup fails if DB_PASSWORD is unset in .env
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d energy_platform"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  migrate:
+    # M2 fix: run migrations before API starts — never relies on manual step
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file: .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: energy_platform
+      DB_USER: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["sh", "-c", "alembic upgrade head"]
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: energy_platform
+      DB_USER: postgres
+      # C7: >1 worker is safe only with PostgreSQL backend
+      WEB_CONCURRENCY: "1"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      # M1 fix: use /ready (readiness) not /health (liveness) to gate traffic
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/ready')\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: energy_platform
+      DB_USER: postgres
+    ports:
+      - "8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

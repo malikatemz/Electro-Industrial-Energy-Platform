@@ -1,0 +1,42 @@
+# Git
+.git
+.gitignore
+.gitkeep
+
+# Python
+__pycache__
+*.py[cod]
+*.pyo
+.pytest_cache
+.mypy_cache
+.ruff_cache
+*.egg-info
+dist
+build
+.venv
+venv
+env
+
+# Dev / local config
+.env
+.env.*
+!.env.example
+*.local
+
+# Artifacts & data (don't bake into image)
+artifacts/
+data/*.csv
+
+# Tests (not needed in production image)
+tests/
+
+# Docs and non-runtime files
+*.md
+security/
+.vscode/
+.github/
+dev_loop.py
+
+# OS
+.DS_Store
+Thumbs.db

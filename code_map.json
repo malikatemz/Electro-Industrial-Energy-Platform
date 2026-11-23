@@ -1,0 +1,67 @@
+{
+  "project_name": "electro-industrial-ai",
+  "entrypoints": {
+    "api": "app/main.py",
+    "dashboard": "dashboard/streamlit_app.py",
+    "training": "app/pipeline/train.py"
+  },
+  "modules": [
+    {
+      "path": "app/api/main.py",
+      "functions": ["health", "create_forecast", "optimize_dispatch"],
+      "routes": ["GET /health", "POST /forecast", "POST /optimize"],
+      "security_critical": ["exception_middleware (HTTPS/API key enforcement, audit logging)"]
+    },
+    {
+      "path": "app/models/forecasting.py",
+      "functions": ["train", "predict"],
+      "inputs": ["timestamp/load_kw dataframe"],
+      "outputs": ["numeric predictions"]
+    },
+    {
+      "path": "app/models/optimization.py",
+      "functions": ["optimize_load"],
+      "inputs": ["load array", "price array"],
+      "outputs": ["optimized load profile"]
+    },
+    {
+      "path": "app/models/multi_site.py",
+      "functions": ["MultiSiteOptimizer.optimize"],
+      "inputs": ["multi-site load/price/renewable"],
+      "outputs": ["optimized site distribution"]
+    },
+    {
+      "path": "app/simulation/gpu_simulator.py",
+      "functions": ["GPUWorkloadSimulator.simulate"],
+      "inputs": ["horizon, arrival rates"],
+      "outputs": ["gpu utilization, load curves, power"]
+    },
+    {
+      "path": "data/generate_dataset.py",
+      "functions": ["generate_dataset"],
+      "inputs": ["region, base load"],
+      "outputs": ["time-series dataset"]
+    },
+    {
+      "path": "dashboard/streamlit_app.py",
+      "functions": ["main"],
+      "inputs": ["generated dataset + model outputs"],
+      "outputs": ["interactive visualizations"]
+    }
+  ],
+  "dependencies": [
+    "fastapi",
+    "pandas",
+    "numpy",
+    "xgboost",
+    "pulp",
+    "streamlit",
+    "pydantic",
+    "pytest"
+  ],
+  "security_critical_paths": [
+    "app/api/main.py",
+    "app/core/config.py",
+    "app/core/logging_config.py"
+  ]
+}
